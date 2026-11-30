@@ -46,7 +46,7 @@ that carries PowerVR libraries from the TECNO Spark 20C (same SoC and GPU driver
 | Area | State |
 |---|---|
 | Graphics, camera, Wi-Fi, Bluetooth, sensors, modem, keypad, lid | Working (October 2026) |
-| Calls with a SIM card | Not tested yet |
+| Calls with a SIM card | VoLTE and P9's call screen working (November 2026) with vendor stage 5 and the two IMS settings below |
 | Setup and K9 | Working (November 2026) |
 | L9 as Recents (long press Menu), no navigation bar, Settings, Lock | Working (November 2026); the PIN on Lock not yet tried |
 | Lock in place of every stock keyguard, the Nine shade | New in November 2026, not yet verified on the phone |
@@ -201,11 +201,12 @@ The order that works on thor2 (active slot `b`):
 2. If `super` has no room for the system image, delete the stock `product_b` (and any leftover
    `*-cow` partitions): `fastboot delete-logical-partition product_b`. The GSI has its own
    `/product` inside system, and its `skip_mount.cfg` skips mounting the partition.
-3. Flash the 64-bit vendor: `fastboot flash vendor vendor_stage3.img` (the stock 32-bit vendor
+3. Flash the 64-bit vendor: `fastboot flash vendor vendor_stage5.img` (the stock 32-bit vendor
    can't run an arm64 GSI). It carries another phone's proprietary GPU libraries, so it isn't in
    this repository. Stage 3 is stage 2 with one change to the vendor's SELinux policy:
    `system_app` joins `hal_presentation_client` next to `system_server`, so ThorSubScreen may
-   talk to the outer screen's HAL; on stage 2 the outer screen stays dark.
+   talk to the outer screen's HAL; on stage 2 the outer screen stays dark. Stage 5 adds what
+   calls need to stage 3 (see [Calls](#calls)).
 4. Flash the system: `fastboot flash system <image>`.
 5. Reboot to the bootloader (`fastboot reboot bootloader`), then disable verification and wipe
    there — fastbootd on this phone has no Fastboot HAL, so `-w` doesn't work in it:
@@ -214,6 +215,35 @@ The order that works on thor2 (active slot `b`):
    fastboot -w
    fastboot reboot
    ```
+
+### Calls
+
+Stock kept MediaTek's ImsService in `system_ext`, which the GSI replaces. Without it there is no
+VoLTE, and Elisa (EE) doesn't fall back to 2G for calls: a call stays at "Dialing" for a minute
+and ends with `CM_SER_UNAVAILABLE`. Vendor stage 5 adds phh's (TrebleDroid's) port of it, and a
+fix for the call screen:
+
+- `/vendor/priv-app/ImsService/ImsService.apk`: `https://treble.phh.me/stable/ims-mtk-s.apk`
+  (SHA-256 `026795ae…69a3c4f1`, for an Android 12 vendor with `mtkradioex@3.0`), re-signed with
+  this build's platform key. It runs as `android.uid.phone`, and Android 16 lets only a
+  preinstalled app join that uid, so `adb install` is refused. SELinux label `vendor_app_file`.
+- `/vendor/etc/permissions/privapp-permissions-thor2-ims.xml`: its privileged permissions.
+- `/vendor/overlay/Thor2TelecomOverlay/Thor2TelecomOverlay.apk` (`org.thor2.overlay.telecom`,
+  static, platform-signed): Telecom's `incall_default_class` is `life.furrer.p9.call.P9InCallService`.
+  P9 is both the system dialer (`config_defaultDialer`) and the default one, and then Telecom
+  binds the system dialer's class, `com.android.incallui.InCallServiceImpl` by default. P9 has
+  no such class, so calls went through with no call screen.
+
+Stage 4 is the same without the overlay. `tools/build_vendor_stage5.sh` in the build repository
+(thor2-build, private) makes stage 5 from stage 3. phh's `mtkims_telephony` overlay, already on, points
+telephony at the ImsService. Then, once per install, in the Treble app (`me.phh.treble.app`) →
+IMS features:
+
+1. **Create IMS APN**: adds "PHH IMS" (`ims`) for the SIM's operator.
+2. **Force the presence of 4G Calling setting**: sets `persist.dbg.volte_avail_ovr=1`, because
+   AOSP's carrier config has no entry for Elisa and says VoLTE isn't available. Shell can't set
+   this property.
+3. Reboot. IMS registers over LTE (`getImsRegistrationTechnology = 0`).
 
 If the phone ends up in a boot loop, the MediaTek Preloader can put it in fastboot without keys:
 answer its `READY` on the USB serial port with `FASTBOOT`.
