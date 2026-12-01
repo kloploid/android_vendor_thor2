@@ -146,12 +146,13 @@ vendor/thor2/
 | [K9](https://github.com/NineTailsFlip/k9) | Keyboard (Traditional T9 on nine-core), the keyboard in use from the first screen |
 | [Setup](https://github.com/NineTailsFlip/setup9) | The first-time setup, in place of LineageSetupWizard: language, Wi-Fi, K9's layouts, date and time, PIN, and the look of every Nine app |
 | [Lock](https://github.com/NineTailsFlip/lock9) | The lock screen in the Nine look, over the keyguard (which stays the security boundary): it checks the PIN itself and SystemUI finishes the keyguard on its signal (patch `0006`); whatever would show the stock keyguard or bouncer shows it instead (`0009`) |
-| [Settings](https://github.com/NineTailsFlip/settings9) | The phone's settings in the Nine look; it answers `android.settings.*` above the stock Settings app, which stays, without its icon, for the system's own dialogs and the pages not ported yet. Also the status bar, always shown, with new notifications on its line in place of SystemUI's pop-ups (`ro.config.thor2_statusbar`, patch `0011`), and the notification shade and quick settings (`ro.config.thor2_shade`, patch `0010`) |
+| [Settings](https://github.com/NineTailsFlip/settings9) | The phone's settings in the Nine look; it answers `android.settings.*` above the stock Settings app, which stays, without its icon, for the system's own dialogs and the pages not ported yet. Also the status bar, always shown, with new notifications on its line in place of SystemUI's pop-ups (`ro.config.thor2_statusbar`, patch `0011`), the notification shade and quick settings (`ro.config.thor2_shade`, patch `0010`), and the updates of the other Nine apps, installed without a confirmation (`INSTALL_PACKAGES`) |
 
 `apps/fetch.py` downloads each app's latest GitHub release into `apps/prebuilt/` (git-ignored)
 and checks it against the release's `update.json`. For TG9 it takes the `arm64-v8a` APK. The
 APKs keep their release signature (`presigned`), so the preinstalled copies update from GitHub
-through the apps' own updater, like any installed copy - all but Setup, Settings and Lock, which the build re-signs
+like any installed copy: Settings installs their updates without asking the user
+(`INSTALL_PACKAGES`, through nine-core's `NineUpdates`) - all but Setup, Settings and Lock, which the build re-signs
 with the platform key as privileged apps (they set the system's language, time, Wi-Fi, lock and
 the rest; `privapp-permissions-nine-setup.xml`, `-nine-settings.xml` and `-nine-lock.xml` list what they may), so they update only with the image. Run `fetch.py` before building; the
 build fails without the APKs.

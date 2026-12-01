@@ -24,5 +24,7 @@
         <permission name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
         <permission name="android.permission.MASTER_CLEAR" />
         <permission name="android.permission.GET_ACCOUNTS_PRIVILEGED" />
+        <!-- Installs the Nine apps' updates (nine-core NineUpdates) without asking the user. -->
+        <permission name="android.permission.INSTALL_PACKAGES" />
     </privapp-permissions>
 </permissions>
