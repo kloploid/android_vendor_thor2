@@ -16,8 +16,8 @@ screen.
 - **No touchscreen needed:** no on-screen navigation buttons; D-pad focus reaches toolbars that
   normally block it.
 - **The Nine apps built in:** launcher and Recents (L9), phone (P9), messages (M9), calendars and
-  contacts (C9), gallery (G9), Telegram (TG9), keyboard (K9), in place of their stock
-  counterparts (Dialer, Messaging, Contacts, Etar, Glimpse and LatinIME are left out through
+  contacts (C9), gallery (G9), Telegram (TG9), keyboard (K9), clock (W9), news (R9), in place of their stock
+  counterparts (Dialer, Messaging, Contacts, Etar, Glimpse, LatinIME and DeskClock are left out through
   `overrides`); their permissions are granted without asking, their notification listeners are on
   from the first boot, and G9 is the system gallery.
 - **The system in the Nine look:** first-time setup (Setup), Settings, the status bar, the
@@ -144,6 +144,8 @@ vendor/thor2/
 | [P9](https://github.com/NineTailsFlip/p9) | Phone, the default dialer |
 | [M9](https://github.com/NineTailsFlip/m9) | Messages, the default SMS app |
 | [K9](https://github.com/NineTailsFlip/k9) | Keyboard (Traditional T9 on nine-core), the keyboard in use from the first screen |
+| [W9](https://github.com/NineTailsFlip/w9) | Clock: alarms, timers, stopwatch, world clock (Lineage's DeskClock is left out through `overrides`) |
+| [R9](https://github.com/NineTailsFlip/r9) | News: RSS and Atom feeds with its own reader (no permissions to grant) |
 | [Setup](https://github.com/NineTailsFlip/setup9) | The first-time setup, in place of LineageSetupWizard: language, Wi-Fi, K9's layouts, date and time, PIN, and the look of every Nine app |
 | [Lock](https://github.com/NineTailsFlip/lock9) | The lock screen in the Nine look, over the keyguard (which stays the security boundary): it checks the PIN itself and SystemUI finishes the keyguard on its signal (patch `0006`); whatever would show the stock keyguard or bouncer shows it instead (`0009`) |
 | [Settings](https://github.com/NineTailsFlip/settings9) | The phone's settings in the Nine look; it answers `android.settings.*` above the stock Settings app, which stays, without its icon, for the system's own dialogs and the pages not ported yet. Also the status bar, always shown, with new notifications on its line in place of SystemUI's pop-ups (`ro.config.thor2_statusbar`, patch `0011`), the notification shade and quick settings (`ro.config.thor2_shade`, patch `0010`), and the updates of the other Nine apps, installed without a confirmation (`INSTALL_PACKAGES`) |

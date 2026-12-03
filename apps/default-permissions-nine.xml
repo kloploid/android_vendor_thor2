@@ -49,6 +49,10 @@
         <permission name="android.permission.CALL_PHONE" fixed="false" />
         <permission name="android.permission.POST_NOTIFICATIONS" fixed="false" />
     </exception>
+    <!-- W9: the clock; an alarm rings through a full-screen notification. -->
+    <exception package="io.github.ninetailsflip.w9">
+        <permission name="android.permission.POST_NOTIFICATIONS" fixed="false" />
+    </exception>
     <!-- TG9: Telegram; its notifications, voice messages, photos and videos to send. -->
     <exception package="io.github.ninetailsflip.tg9">
         <permission name="android.permission.POST_NOTIFICATIONS" fixed="false" />

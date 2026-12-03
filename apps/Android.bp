@@ -115,6 +115,34 @@ android_app_import {
     },
 }
 
+// W9: the clock - alarms, timers, stopwatch, world clock.
+android_app_import {
+    name: "NineW9",
+    apk: "prebuilt/w9.apk",
+    presigned: true,
+    // Signed with v2/v3 by their release builds: Soong must not repack them.
+    preprocessed: true,
+    product_specific: true,
+    // The only clock: Lineage's DeskClock is left out.
+    overrides: ["DeskClock"],
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+// R9: news feeds (RSS and Atom) with its own reader. Lineage has no reader of its own to replace.
+android_app_import {
+    name: "NineR9",
+    apk: "prebuilt/r9.apk",
+    presigned: true,
+    // Signed with v2/v3 by their release builds: Soong must not repack them.
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
 // Setup: the first-time setup in the Nine suite's look, in place of LineageSetupWizard. Unlike
 // the apps above it's re-signed here with the platform key (it sets the system's language, time,
 // Wi-Fi and lock), so it updates only with the image.

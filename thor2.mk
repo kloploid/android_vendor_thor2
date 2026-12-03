@@ -14,9 +14,11 @@ PRODUCT_PACKAGES += \
     NineC9 \
     NineP9 \
     NineM9 \
-    NineK9
+    NineK9 \
+    NineW9 \
+    NineR9
 
-# Их стоковые аналоги (Contacts, Dialer, Messaging, Etar, Glimpse, LatinIME) убраны через overrides в
+# Их стоковые аналоги (Contacts, Dialer, Messaging, Etar, Glimpse, LatinIME, DeskClock) убраны через overrides в
 # apps/Android.bp. Разрешения приложения Nine получают без вопросов (default-permissions), TG9 — вне
 # оптимизации батареи (sysconfig); их слушатели уведомлений включены с первой загрузки, G9 — галерея
 # (overlay/framework).
