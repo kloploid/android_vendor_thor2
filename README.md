@@ -46,7 +46,7 @@ that carries PowerVR libraries from the TECNO Spark 20C (same SoC and GPU driver
 | Area | State |
 |---|---|
 | Graphics, camera, Wi-Fi, Bluetooth, sensors, modem, keypad, lid | Working (October 2026) |
-| Calls with a SIM card | VoLTE and P9's call screen working (November 2026) with vendor stage 5 and the two IMS settings below |
+| Calls with a SIM card | VoLTE and P9's call screen working (November 2026) with vendor stage 5 or later and the two IMS settings below |
 | Setup and K9 | Working (November 2026) |
 | L9 as Recents (long press Menu), no navigation bar, Settings, Lock | Working (November 2026); the PIN on Lock not yet tried |
 | Lock in place of every stock keyguard, the Nine shade | New in November 2026, not yet verified on the phone |
@@ -204,12 +204,14 @@ The order that works on thor2 (active slot `b`):
 2. If `super` has no room for the system image, delete the stock `product_b` (and any leftover
    `*-cow` partitions): `fastboot delete-logical-partition product_b`. The GSI has its own
    `/product` inside system, and its `skip_mount.cfg` skips mounting the partition.
-3. Flash the 64-bit vendor: `fastboot flash vendor vendor_stage5.img` (the stock 32-bit vendor
+3. Flash the 64-bit vendor: `fastboot flash vendor vendor_stage6.img` (the stock 32-bit vendor
    can't run an arm64 GSI). It carries another phone's proprietary GPU libraries, so it isn't in
    this repository. Stage 3 is stage 2 with one change to the vendor's SELinux policy:
    `system_app` joins `hal_presentation_client` next to `system_server`, so ThorSubScreen may
    talk to the outer screen's HAL; on stage 2 the outer screen stays dark. Stage 5 adds what
-   calls need to stage 3 (see [Calls](#calls)).
+   calls need to stage 3 (see [Calls](#calls)). Stage 6 adds two SELinux fixes to stage 5 (see
+   [Vendor stage 6](#vendor-stage-6)). To update only the vendor, no wipe is needed:
+   `adb reboot fastboot`, `fastboot flash vendor vendor_stage6.img`, `fastboot reboot`.
 4. Flash the system: `fastboot flash system <image>`.
 5. Reboot to the bootloader (`fastboot reboot bootloader`), then disable verification and wipe
    there — fastbootd on this phone has no Fastboot HAL, so `-w` doesn't work in it:
@@ -247,6 +249,24 @@ IMS features:
    AOSP's carrier config has no entry for Elisa and says VoLTE isn't available. Shell can't set
    this property.
 3. Reboot. IMS registers over LTE (`getImsRegistrationTechnology = 0`).
+
+### Vendor stage 6
+
+Stage 5 plus two changes to the vendor's SELinux policy (`vendor_sepolicy.cil`,
+`vendor_file_contexts`), made by `tools/build_vendor_stage6.py` in thor2-build:
+
+- `/dev/hall_gpio`, the lid's Hall sensor, gets its own type `thor2_hall_device` (it was plain
+  `device`), and `system_app` may open and read it, with one ioctl: `0x80044801`
+  (`_IOR('H', 1, int)`, what ThorSubScreen's `readHall()` calls). Without it ThorSubScreen
+  logs `hall: open failed: EACCES` and knows the lid only from the lid's key events.
+- Four wakeup sources under platform devices (`gpio-keys`, `10238000.gce_mbox`, the USB-C
+  controller `3-0047`, the `sd7601` charger `5-006b`) are labelled `sysfs_wakeup`, so
+  `system_suspend` can read their stats for batterystats.
+
+The image's policy was compiled with this build's platform policy the way init compiles it
+(`tools/check_vendor_sepolicy.sh`): init compiles the cil at boot, since stage 3 has no
+`precompiled_sepolicy`, so a policy that doesn't compile would be a boot loop. If stage 6 still
+doesn't boot, flash `vendor_stage5.img` back.
 
 If the phone ends up in a boot loop, the MediaTek Preloader can put it in fastboot without keys:
 answer its `READY` on the USB serial port with `FASTBOOT`.
