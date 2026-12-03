@@ -1,0 +1,68 @@
+From 8b2848fda5ea758bc51c14751bef9896257b0af1 Mon Sep 17 00:00:00 2001
+From: kloploid <10303425+kloploid@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 13:01:30 +0200
+Subject: [PATCH] thor2: with the lid closed, apps don't turn the main screen
+ on
+
+The main screen is inside the flip phone's lid. With the lid closed (Settings.Global
+thor2_lid_closed, written by the outer-screen app from the Hall sensor), a wake-up an app asks
+for - an activity's turnScreenOn, ACQUIRE_CAUSES_WAKEUP - leaves the main screen off: an alarm
+or a call shows on the outer screen, and its keys reach the outer-screen app. The lid, the keys
+and the power button still wake the phone.
+
+Change-Id: I641ab235c9981edb9b423928b9890be127186fac
+---
+ .../server/power/PowerManagerService.java        | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
+index a8ed63f9d..e96cabae8 100644
+--- a/services/core/java/com/android/server/power/PowerManagerService.java
++++ b/services/core/java/com/android/server/power/PowerManagerService.java
+@@ -730,6 +730,12 @@ public final class PowerManagerService extends SystemService
+     // True if theater mode is enabled
+     private boolean mTheaterModeEnabled;
+ 
++    // thor2: the flip phone's lid is closed (Settings.Global "thor2_lid_closed", written by the
++    // outer-screen app org.thor2.subscreen, which reads the Hall sensor). The main screen is inside
++    // the lid then: apps don't turn it on, what they show goes to the outer screen instead.
++    private static final String THOR2_LID_CLOSED = "thor2_lid_closed";
++    private boolean mThor2LidClosed;
++
+     // True if always on display is enabled
+     private boolean mAlwaysOnEnabled;
+ 
+@@ -1594,6 +1600,8 @@ public final class PowerManagerService extends SystemService
+         resolver.registerContentObserver(Settings.Global.getUriFor(
+                 Settings.Global.THEATER_MODE_ON),
+                 false, mSettingsObserver, UserHandle.USER_ALL);
++        resolver.registerContentObserver(Settings.Global.getUriFor(THOR2_LID_CLOSED),
++                false, mSettingsObserver, UserHandle.USER_ALL);
+         resolver.registerContentObserver(Settings.Secure.getUriFor(
+                 Settings.Secure.DOZE_ALWAYS_ON),
+                 false, mSettingsObserver, UserHandle.USER_ALL);
+@@ -1732,6 +1740,7 @@ public final class PowerManagerService extends SystemService
+                 Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
+         mTheaterModeEnabled = Settings.Global.getInt(mContext.getContentResolver(),
+                 Settings.Global.THEATER_MODE_ON, 0) == 1;
++        mThor2LidClosed = Settings.Global.getInt(resolver, THOR2_LID_CLOSED, 0) == 1;
+         mWakeUpWhenPluggedOrUnpluggedSetting = LineageSettings.Global.getInt(resolver,
+                 LineageSettings.Global.WAKE_WHEN_PLUGGED_OR_UNPLUGGED,
+                 (mWakeUpWhenPluggedOrUnpluggedConfig ? 1 : 0)) == 1;
+@@ -2445,6 +2454,13 @@ public final class PowerManagerService extends SystemService
+                 || hasWakeLockKeepingGroupAsleep(powerGroup.getWakeLockSummaryLocked())) {
+             return;
+         }
++        // thor2: with the lid closed only the lid, keys and the power button light the main
++        // screen; an app's wake-up (turnScreenOn, ACQUIRE_CAUSES_WAKEUP) doesn't.
++        if (mThor2LidClosed && reason == PowerManager.WAKE_REASON_APPLICATION
++                && powerGroup.getGroupId() == Display.DEFAULT_DISPLAY_GROUP) {
++            Slog.i(TAG, "thor2: lid closed, not waking up for " + details + " (" + opPackageName + ")");
++            return;
++        }
+         powerGroup.wakeUpLocked(eventTime, reason, details, uid, opPackageName, opUid,
+                 LatencyTracker.getInstance(mContext));
+     }
+-- 
+2.43.0
+
