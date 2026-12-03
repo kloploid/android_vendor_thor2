@@ -18,6 +18,8 @@
         <permission name="android.permission.STATUS_BAR" />
         <permission name="lineageos.permission.WRITE_SECURE_SETTINGS" />
         <permission name="android.permission.MODIFY_DAY_NIGHT_MODE" />
+        <!-- Night Light (ColorDisplayManager), from the shade and Display -> Night Light. -->
+        <permission name="android.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS" />
         <permission name="android.permission.POWER_SAVER" />
         <permission name="android.permission.FORCE_STOP_PACKAGES" />
         <permission name="android.permission.DELETE_PACKAGES" />
