@@ -65,7 +65,7 @@ vendor/thor2/
 │   └── nine-l9-hiddenapi.xml       # Lets L9 manage tasks as the Recents screen
 ├── patches/
 │   ├── apply.sh                    # Applies the patches below (safe to re-run)
-│   ├── frameworks_base/            # 7 patches: key handling, lid, D-pad focus, Recents, lock screen
+│   ├── frameworks_base/            # 15 patches: key handling, lid, D-pad focus, Recents, lock screen, SystemUI
 │   └── packages_apps_Launcher3/    # 1 patch: keypad navigation in the launcher
 ├── keylayout/
 │   ├── mtk-kpd.kl                  # Keypad (mtk-kpd driver)
@@ -73,6 +73,7 @@ vendor/thor2/
 ├── keychars/
 │   └── mtk-kpd.kcm                 # Key character map (AOSP Generic.kcm, DEL falls back to BACK)
 ├── bootanimation/                  # The Nine boot animation and make.py, which draws it
+├── trim/                           # Stock apps left out of the image
 └── overlay/
     ├── framework/                  # Thor2FrameworkOverlay (RRO for android)
     ├── systemui/                   # Thor2SystemUIOverlay (RRO for com.android.systemui)
@@ -137,6 +138,10 @@ vendor/thor2/
 - `config_longPressOnMenuBehavior = 2`: a long press on the left soft key opens recent apps: L9's screen, which `ro.config.thor2_recents` names for the `frameworks/base` patch `0005`.
 
 `thor2.mk` also sets `ro.config.thor2_keypad_focus=true`, which a `ViewGroup` patch reads (see below).
+
+## Left out of the image
+
+`trim/Android.bp` keeps 27 stock modules out of the image with `overrides`; the list is also on the phone, in `/system/etc/thor2-removed-packages.txt`. Three of them ran all the time: Qualcomm's RIL helper `QcRilAm` (the phone is MediaTek), the secure element service (no NFC) and Lineage's equalizer AudioFX. The rest: the USB webcam mode, wallpaper and theme pickers, screen savers, Gallery2 (G9 is the gallery), NFC tags, printing, Bluetooth MIDI, the wallet, GSI installs, the accessibility menu, Camelot, Profiles, settings search, emergency info, device diagnostics, camera extensions and Aperture's lens launcher.
 
 ## Preinstalled apps
 

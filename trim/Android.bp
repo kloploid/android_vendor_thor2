@@ -1,0 +1,44 @@
+// thor2: stock apps the phone doesn't use, left out of the image. A module's `overrides` keeps the
+// named modules from being installed; this one installs only the list itself
+// (/system/etc/thor2-removed-packages.txt), so what's missing can be seen on the phone.
+prebuilt_etc {
+    name: "thor2-removed-packages",
+    src: "removed-packages.txt",
+    filename: "thor2-removed-packages.txt",
+    overrides: [
+        // Always running and of no use here: Qualcomm's RIL helper (the phone is MediaTek), the
+        // secure element service (no NFC, no eSE), Lineage's equalizer.
+        "QcRilAm",
+        "SecureElement",
+        "AudioFX",
+        // The phone as a USB webcam.
+        "DeviceAsWebcam",
+        // Wallpapers, themes, screen savers (dreams are off: Thor2FrameworkOverlay).
+        "Backgrounds",
+        "BasicDreams",
+        "EasterEgg",
+        "LiveWallpapersPicker",
+        "PhotoTable",
+        "ThemePicker",
+        "ThemesStub",
+        "AvatarPicker",
+        // G9 is the gallery.
+        "Gallery2",
+        // No NFC, no printing, no Bluetooth MIDI, no wallet, no GSI installs.
+        "Tag",
+        "BuiltInPrintService",
+        "PrintRecommendationService",
+        "BluetoothMidiService",
+        "QuickAccessWallet",
+        "DynamicSystemInstallationService",
+        // Stock extras nobody opens on a keypad phone.
+        "AccessibilityMenu",
+        "Camelot",
+        "Profiles",
+        "SettingsIntelligence",
+        "EmergencyInfo",
+        "DeviceDiagnostics",
+        "CameraExtensionsProxy",
+        "ApertureLensLauncher",
+    ],
+}

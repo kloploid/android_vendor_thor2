@@ -3,6 +3,7 @@ PRODUCT_PACKAGES += \
     ThorSubScreen \
     Thor2FrameworkOverlay \
     Thor2SystemUIOverlay \
+    thor2-removed-packages \
     Thor2LineageOverlay
 
 # Приложения NineTailsFlip (apps/: последние релизы с GitHub, apps/fetch.py). P9 и M9 — звонки и SMS
