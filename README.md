@@ -75,6 +75,7 @@ vendor/thor2/
 ├── bootanimation/                  # The Nine boot animation and make.py, which draws it
 └── overlay/
     ├── framework/                  # Thor2FrameworkOverlay (RRO for android)
+    ├── systemui/                   # Thor2SystemUIOverlay (RRO for com.android.systemui)
     └── lineage/                    # Thor2LineageOverlay (RRO for lineageos.platform)
 ```
 
@@ -122,6 +123,12 @@ vendor/thor2/
 - `config_defaultDialer` / `config_defaultSms`: P9 and M9 (see below) are the default phone and SMS apps.
 - `config_showNavigationBar = false`: no on-screen Back/Home/Recents; the phone has them as keys.
 - `config_recentsComponentName`: L9's Recents screen (see below), in place of Launcher3 Quickstep, which isn't in the image.
+- No doze and no screen savers (`config_dozeComponent` empty, `config_dreamsSupported = false`): the screen just goes off, without SystemUI's DozeService keeping the display and its sensors in a doze state.
+
+**`Thor2SystemUIOverlay`** (target `com.android.systemui`)
+
+- `config_thor2DisabledStartables`: the parts of SystemUI it doesn't create or start (`frameworks/base` patch `0015`): the clipboard preview, media output and tap to transfer, stylus, Bluetooth keyboard and touchpad tutorials, fingerprint and face unlock, dreams and their complications, rear display, the full-screen hint, instant apps, slices, and debugging tools. What other parts of SystemUI call into directly stays.
+- `quick_settings_tiles_default = flashlight`: the stock quick settings are never shown (the Nine shade has its own tiles), so one tile instead of a dozen listening ones.
 
 **`Thor2LineageOverlay`** (target `lineageos.platform`)
 
@@ -291,6 +298,7 @@ Don't use `adb root` on this build: it drops USB until the next restart.
 | | `0012` thor2: long press Home opens the Nine shade again | With SystemUI's panel disabled (`0011`), `togglePanel` and `expandNotificationsPanel` stopped before the Nine shade (`0010`), so long press Home opened nothing; the Nine shade now comes before that check |
 | | `0013` thor2: with the lid closed, apps don't turn the main screen on | `PowerManagerService` skips an app's wake-up (`WAKE_REASON_APPLICATION`: an activity's `turnScreenOn`, `ACQUIRE_CAUSES_WAKEUP`) of the main display while `Settings.Global` `thor2_lid_closed` is 1, which ThorSubScreen writes from the Hall sensor. An alarm or a call then shows on the outer screen and its keys reach ThorSubScreen; the lid, the keys and the power button still wake the phone |
 | | `0014` thor2: no way left to the stock keyguard or bouncer | Lock (`ro.config.thor2_lockscreen`) is started by SystemUI as the keyguard goes up, when the keyguard is uncovered with the screen off too (an app started over Lock while the screen was off), and on waking to an uncovered keyguard. `StatusBarKeyguardViewManager` shows Lock in place of its bouncer (`showPrimaryBouncer`, `dismissWithAction`: a confirm or Menu key on the stock keyguard, an action that needs the unlock, which then runs once the keyguard is gone) unless Lock itself asked for it (a pattern or a password), and no longer puts the full-screen SIM PIN bouncer over Lock on every wake (Lock takes the SIM PIN and PUK). The unlock broadcast (`0006`) is taken once while the keyguard is already going |
+| | `0015` thor2: SystemUI leaves out the startables named in an overlay | `SystemUIApplicationImpl` drops the CoreStartables listed in `config_thor2DisabledStartables` (empty by default, filled in by `Thor2SystemUIOverlay`) before starting the rest, so they're never created; a startable that depends on a left-out one is left out too |
 | `packages/apps/Launcher3` | `0001` keypad navigation for thor2 flip phone | Moving around the launcher with the keypad (kept for builds that still include Launcher3; this image uses L9) |
 
 `patches/apply.sh` applies them with `git am`, skipping any already applied, so it's safe to re-run.

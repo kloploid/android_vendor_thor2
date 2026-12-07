@@ -37,4 +37,10 @@
     <!-- Диалоги системы с прямыми углами, как экраны Nine, а не скруглённые на 28dp. -->
     <dimen name="config_dialogCornerRadius">0dp</dimen>
     <dimen name="config_bottomDialogCornerRadius">0dp</dimen>
+
+    <!-- No doze and no screen savers: the screen just goes off. SystemUI's DozeService kept the
+         display in a doze state with its sensors listening; the Lock app covers the screen-off. -->
+    <string name="config_dozeComponent" translatable="false"></string>
+    <bool name="config_dreamsSupported">false</bool>
+    <bool name="config_dreamsEnabledByDefault">false</bool>
 </resources>

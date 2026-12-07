@@ -1,0 +1,5 @@
+// thor2: SystemUI resources. SystemUI only runs what the phone uses (patches/frameworks_base 0015).
+runtime_resource_overlay {
+    name: "Thor2SystemUIOverlay",
+    product_specific: true,
+}

@@ -1,0 +1,112 @@
+From 5742e067f0f398b270969193882e600696fbbb49 Mon Sep 17 00:00:00 2001
+From: kloploid <10303425+kloploid@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 20:56:34 +0200
+Subject: [PATCH] thor2: SystemUI leaves out the startables named in an overlay
+
+config_thor2DisabledStartables lists CoreStartables (full class names)
+that SystemUI does not create or start; a startable that depends on one
+of them is left out too. Empty by default; vendor/thor2 fills it in so
+SystemUI only runs what the phone uses.
+
+Change-Id: Id4eadaf4bcbc9310f9efde0590ab1c3729e7b0ac
+---
+ packages/SystemUI/res/values/config.xml       |  4 ++
+ .../impl/SystemUIApplicationImpl.java         | 51 +++++++++++++++++++
+ 2 files changed, 55 insertions(+)
+
+diff --git a/packages/SystemUI/res/values/config.xml b/packages/SystemUI/res/values/config.xml
+index e0bc1ec0e..3fa699c9b 100644
+--- a/packages/SystemUI/res/values/config.xml
++++ b/packages/SystemUI/res/values/config.xml
+@@ -376,6 +376,10 @@
+     <string name="config_systemUIVendorServiceComponent" translatable="false">com.android.systemui.VendorServices</string>
+ 
+     <!-- SystemUI Services (per user): The classes of the stuff to start for each user. This is a subset of the config_systemUIServiceComponents -->
++    <!-- thor2: CoreStartables (full class names) SystemUI does not create or start. A startable
++         that depends on one of them is left out too. Filled in by vendor/thor2's SystemUI overlay. -->
++    <string-array name="config_thor2DisabledStartables" translatable="false" />
++
+     <string-array name="config_systemUIServiceComponentsPerUser" translatable="false">
+         <item>com.android.systemui.util.NotificationChannels</item>
+     </string-array>
+diff --git a/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java b/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java
+index 00887f7b4..83adc0132 100644
+--- a/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java
+@@ -58,8 +58,10 @@ import com.android.wm.shell.dagger.WMComponent;
+ 
+ import java.lang.reflect.InvocationTargetException;
+ import java.util.ArrayDeque;
++import java.util.Arrays;
+ import java.util.Comparator;
+ import java.util.HashSet;
++import java.util.LinkedHashMap;
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.StringJoiner;
+@@ -268,6 +270,7 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
+         if (mServicesStarted) {
+             return;
+         }
++        startables = withoutDisabledStartables(startables);
+         mServices = new CoreStartable[startables.size() + (vendorComponent == null ? 0 : 1)];
+ 
+         if (!mBootCompleteCache.isBootComplete()) {
+@@ -391,6 +394,54 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
+         mServicesStarted = true;
+     }
+ 
++    /**
++     * thor2: the CoreStartables named in config_thor2DisabledStartables are left out and never
++     * created, so SystemUI only runs what the phone uses. A startable that depends on a left-out
++     * one is left out too.
++     */
++    private Map<Class<?>, Provider<CoreStartable>> withoutDisabledStartables(
++            Map<Class<?>, Provider<CoreStartable>> startables) {
++        Set<String> disabled = new HashSet<>(Arrays.asList(
++                getResources().getStringArray(R.array.config_thor2DisabledStartables)));
++        if (disabled.isEmpty()) {
++            return startables;
++        }
++        Map<Class<?>, Set<Class<? extends CoreStartable>>> dependencies =
++                mSysUIComponent.getStartableDependencies();
++        Set<Class<?>> skipped = new HashSet<>();
++        boolean changed;
++        do {
++            changed = false;
++            for (Class<?> cls : startables.keySet()) {
++                if (skipped.contains(cls)) {
++                    continue;
++                }
++                boolean needsSkipped = false;
++                Set<Class<? extends CoreStartable>> deps = dependencies.get(cls);
++                if (deps != null) {
++                    for (Class<?> dep : deps) {
++                        if (skipped.contains(dep)) {
++                            needsSkipped = true;
++                            break;
++                        }
++                    }
++                }
++                if (needsSkipped || disabled.contains(cls.getName())) {
++                    skipped.add(cls);
++                    changed = true;
++                    Log.i(TAG, "thor2: not starting " + cls.getName());
++                }
++            }
++        } while (changed);
++        Map<Class<?>, Provider<CoreStartable>> kept = new LinkedHashMap<>();
++        for (Map.Entry<Class<?>, Provider<CoreStartable>> entry : startables.entrySet()) {
++            if (!skipped.contains(entry.getKey())) {
++                kept.put(entry.getKey(), entry.getValue());
++            }
++        }
++        return kept;
++    }
++
+     private static void notifyBootCompleted(CoreStartable coreStartable) {
+         if (Trace.isEnabled()) {
+             Trace.traceBegin(
+-- 
+2.43.0
+

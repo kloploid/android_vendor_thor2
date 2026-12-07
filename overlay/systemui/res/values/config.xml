@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CoreStartables SystemUI does not create or start (patches/frameworks_base 0015). The Nine
+         apps have their own shade, lock screen, launcher and clipboard use; the phone has no
+         stylus, fingerprint, face unlock, dreams, rear display or touchpad. Anything another part
+         of SystemUI calls into directly (ScreenDecorations, Magnification, ChipbarCoordinator)
+         stays. -->
+    <string-array name="config_thor2DisabledStartables" translatable="false">
+        <!-- The clipboard preview over apps after a copy. -->
+        <item>com.android.systemui.clipboardoverlay.ClipboardListener</item>
+        <!-- Media output switcher and tap to transfer. -->
+        <item>com.android.systemui.media.dialog.MediaOutputSwitcherDialogUI</item>
+        <item>com.android.systemui.media.taptotransfer.sender.MediaTttSenderCoordinator</item>
+        <item>com.android.systemui.media.taptotransfer.receiver.MediaTttChipControllerReceiver</item>
+        <item>com.android.systemui.media.taptotransfer.MediaTttCommandLineHelper</item>
+        <item>com.android.systemui.mediaprojection.taskswitcher.MediaProjectionTaskSwitcherCoreStartable</item>
+        <!-- Stylus, Bluetooth keyboards, touchpad tutorials and tips. -->
+        <item>com.android.systemui.stylus.StylusUsiPowerStartable</item>
+        <item>com.android.systemui.keyboard.KeyboardUI</item>
+        <item>com.android.systemui.inputdevice.tutorial.KeyboardTouchpadTutorialCoreStartable</item>
+        <item>com.android.systemui.education.ui.view.ContextualEduUiCoordinator</item>
+        <item>com.android.systemui.education.domain.interactor.KeyboardTouchpadEduInteractor</item>
+        <item>com.android.systemui.education.domain.interactor.ContextualEducationInteractor</item>
+        <!-- Fingerprint and face unlock. -->
+        <item>com.android.systemui.biometrics.BiometricNotificationService</item>
+        <item>com.android.systemui.biometrics.ui.binder.SideFpsOverlayViewBinder</item>
+        <item>com.android.systemui.keyguard.ui.binder.SideFpsProgressBarViewBinder</item>
+        <item>com.android.systemui.deviceentry.ui.binder.LiftToRunFaceAuthBinder</item>
+        <!-- Dreams, their complications, home controls and low light. -->
+        <item>com.android.systemui.dreams.DreamMonitor</item>
+        <item>com.android.systemui.dreams.DreamOverlayRegistrant</item>
+        <item>com.android.systemui.dreams.AssistantAttentionMonitor</item>
+        <item>com.android.systemui.complication.ComplicationTypesUpdater</item>
+        <item>com.android.systemui.dreams.homecontrols.system.HomeControlsDreamStartable</item>
+        <item>com.android.systemui.lowlightclock.LowLightMonitor</item>
+        <item>com.android.systemui.lowlight.LowLightBehaviorCoreStartable</item>
+        <item>com.android.systemui.communal.DevicePosturingListener</item>
+        <item>com.android.systemui.controls.start.ControlsStartable</item>
+        <!-- Foldables. -->
+        <item>com.android.systemui.reardisplay.RearDisplayCoreStartable</item>
+        <!-- The "swipe down to exit full screen" hint, instant apps, slices. -->
+        <item>com.android.systemui.statusbar.ImmersiveModeConfirmation</item>
+        <item>com.android.systemui.statusbar.notification.InstantAppNotifier</item>
+        <item>com.android.systemui.SliceBroadcastRelayHandler</item>
+        <!-- Debugging, tracing and haptics design tools. -->
+        <item>com.android.systemui.LatencyTester</item>
+        <item>com.android.systemui.motiontool.MotionToolStartable</item>
+        <item>com.android.systemui.compose.ComposeTracingStartable</item>
+        <item>com.android.systemui.statusbar.notification.logging.NotificationMemoryMonitor</item>
+        <item>com.android.systemui.haptics.msdl.MSDLCoreStartable</item>
+    </string-array>
+
+    <!-- Stock quick settings are never shown (the Nine shade has its own tiles): one cheap tile
+         instead of a dozen listening ones, for new installs. -->
+    <string name="quick_settings_tiles_default" translatable="false">flashlight</string>
+</resources>
