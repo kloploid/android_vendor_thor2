@@ -216,14 +216,15 @@ The order that works on thor2 (active slot `b`):
 2. If `super` has no room for the system image, delete the stock `product_b` (and any leftover
    `*-cow` partitions): `fastboot delete-logical-partition product_b`. The GSI has its own
    `/product` inside system, and its `skip_mount.cfg` skips mounting the partition.
-3. Flash the 64-bit vendor: `fastboot flash vendor vendor_stage6.img` (the stock 32-bit vendor
+3. Flash the 64-bit vendor: `fastboot flash vendor vendor_stage7.img` (the stock 32-bit vendor
    can't run an arm64 GSI). It carries another phone's proprietary GPU libraries, so it isn't in
    this repository. Stage 3 is stage 2 with one change to the vendor's SELinux policy:
    `system_app` joins `hal_presentation_client` next to `system_server`, so ThorSubScreen may
    talk to the outer screen's HAL; on stage 2 the outer screen stays dark. Stage 5 adds what
    calls need to stage 3 (see [Calls](#calls)). Stage 6 adds two SELinux fixes to stage 5 (see
-   [Vendor stage 6](#vendor-stage-6)). To update only the vendor, no wipe is needed:
-   `adb reboot fastboot`, `fastboot flash vendor vendor_stage6.img`, `fastboot reboot`.
+   [Vendor stage 6](#vendor-stage-6)), stage 7 a lighter CPU policy (see
+   [Vendor stage 7](#vendor-stage-7)). To update only the vendor, no wipe is needed:
+   `adb reboot fastboot`, `fastboot flash vendor vendor_stage7.img`, `fastboot reboot`.
 4. Flash the system: `fastboot flash system <image>`.
 5. Reboot to the bootloader (`fastboot reboot bootloader`), then disable verification and wipe
    there — fastbootd on this phone has no Fastboot HAL, so `-w` doesn't work in it:
@@ -279,6 +280,24 @@ The image's policy was compiled with this build's platform policy the way init c
 (`tools/check_vendor_sepolicy.sh`): init compiles the cil at boot, since stage 3 has no
 `precompiled_sepolicy`, so a policy that doesn't compile would be a boot loop. If stage 6 still
 doesn't boot, flash `vendor_stage5.img` back.
+
+### Vendor stage 7
+
+Stage 6 plus a lighter CPU policy for light apps, made by `tools/build_vendor_stage7.py` in
+thor2-build. Over ~9 hours awake, cluster 0 (cpus 0–3, 0.9–2.2 GHz) spent 6% of the time at
+2.2 GHz and 17% above 1.75 GHz, mostly in the power HAL's boosts.
+
+- MediaTek's power HAL boosts (`/etc/powerscntbl.xml`): an app launch, an activity or package
+  switch, a process start, a rotation and an install pinned both clusters and the DRAM to their
+  top speed and top-app's `uclamp.min` to 100. Now they ask for at least 1.35 GHz on cluster 0
+  and 1.11 GHz on cluster 1, leave the DRAM to its governor, set `uclamp.min` to 50, and rotation
+  has no sched boost.
+- `/etc/init/thor2_power.rc`, once booted: cluster 0 at most 1.8 GHz (the five speeds above need
+  the highest voltages), and `system-background` on cpus 4–7 like `background`. Only
+  `mtk_hal_power` could write cpufreq files, so the vendor's policy now lets `vendor_init` open
+  and write `sysfs_devices_system_cpu` files.
+
+Checked the same way as stage 6. If it doesn't boot, flash `vendor_stage6.img` back.
 
 If the phone ends up in a boot loop, the MediaTek Preloader can put it in fastboot without keys:
 answer its `READY` on the USB serial port with `FASTBOOT`.
