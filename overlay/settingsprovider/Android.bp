@@ -1,0 +1,5 @@
+// thor2: SettingsProvider's defaults, used when the settings are first created (a new install or a wipe).
+runtime_resource_overlay {
+    name: "Thor2SettingsProviderOverlay",
+    product_specific: true,
+}

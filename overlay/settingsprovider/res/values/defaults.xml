@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- No window and transition animations: apps open and close at once. WM Shell plays them
+         inside SystemUI, on a slow GPU; app animations themselves (animator duration) stay. -->
+    <fraction name="def_window_animation_scale">0%</fraction>
+    <fraction name="def_window_transition_scale">0%</fraction>
+</resources>

@@ -1,8 +1,10 @@
 # ALT AT-M140 (thor2): всё своё для GSI. Подключается из vendor/lineage-priv/keys/keys.mk (build.sh).
+# Thor2SettingsProviderOverlay: без анимаций окон и переходов на новой установке (overlay/settingsprovider).
 PRODUCT_PACKAGES += \
     ThorSubScreen \
     Thor2FrameworkOverlay \
     Thor2SystemUIOverlay \
+    Thor2SettingsProviderOverlay \
     thor2-removed-packages \
     Thor2LineageOverlay
 

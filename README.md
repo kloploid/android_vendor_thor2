@@ -76,6 +76,7 @@ vendor/thor2/
 ├── trim/                           # Stock apps left out of the image
 └── overlay/
     ├── framework/                  # Thor2FrameworkOverlay (RRO for android)
+    ├── settingsprovider/           # Thor2SettingsProviderOverlay (RRO for com.android.providers.settings)
     ├── systemui/                   # Thor2SystemUIOverlay (RRO for com.android.systemui)
     └── lineage/                    # Thor2LineageOverlay (RRO for lineageos.platform)
 ```
@@ -128,9 +129,13 @@ vendor/thor2/
 
 **`Thor2SystemUIOverlay`** (target `com.android.systemui`)
 
-- `config_thor2DisabledStartables`: the parts of SystemUI it doesn't create or start (`frameworks/base` patch `0015`): the clipboard preview, media output and tap to transfer, stylus, Bluetooth keyboard and touchpad tutorials, fingerprint and face unlock, dreams and their complications, rear display, the full-screen hint, instant apps, slices, and debugging tools; and what Settings took over: the power menu (`GlobalActionsComponent`) and the low-battery warning (`PowerUI`). What other parts of SystemUI call into directly stays.
-- `enable_volume_ui = false`, `enable_safety_warning = false`: SystemUI doesn't take the audio service's volume controller; Settings' volume panel does.
+- `config_thor2DisabledStartables`: the parts of SystemUI it doesn't create or start (`frameworks/base` patch `0015`): the clipboard preview, media output and tap to transfer, stylus, Bluetooth keyboard and touchpad tutorials, fingerprint and face unlock, dreams and their complications, rear display, the full-screen hint, instant apps, slices, and debugging tools; and what Settings took over: the power menu (`GlobalActionsComponent`) the low-battery warning (`PowerUI`) and text toasts (`ToastUI`). What other parts of SystemUI call into directly stays.
+- `enable_volume_ui = false`, `enable_safety_warning = false`: SystemUI shows no volume dialog; Settings' volume panel holds the audio service's volume controller (and patch `0018` keeps SettingsLib from taking it).
 - `quick_settings_tiles_default = flashlight`: the stock quick settings are never shown (the Nine shade has its own tiles), so one tile instead of a dozen listening ones.
+
+**`Thor2SettingsProviderOverlay`** (target `com.android.providers.settings`)
+
+- `def_window_animation_scale = 0%`, `def_window_transition_scale = 0%`: no window and transition animations, so apps open and close at once (WM Shell plays them inside SystemUI, on a slow GPU). App animations (the animator duration) stay. These are defaults: they apply when the settings are first created, after a new install or a wipe.
 
 **`Thor2LineageOverlay`** (target `lineageos.platform`)
 
