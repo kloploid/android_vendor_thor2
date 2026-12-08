@@ -53,6 +53,8 @@
              "shutting down" screen is system_server's own. -->
         <item>com.android.systemui.globalactions.GlobalActionsComponent</item>
         <item>com.android.systemui.power.PowerUI</item>
+        <!-- Text toasts are Settings' too (patch 0017, ro.config.thor2_toasts). -->
+        <item>com.android.systemui.toast.ToastUI</item>
     </string-array>
 
     <!-- The volume panel and the headphones' safe-volume question are Settings' too (its

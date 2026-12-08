@@ -1,0 +1,50 @@
+From 62d2e23357d12d1209bdd043686dc68fb85bfdc0 Mon Sep 17 00:00:00 2001
+From: kloploid <10303425+kloploid@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 21:19:34 +0200
+Subject: [PATCH 18/18] thor2: SettingsLib leaves the volume controller to the
+ app holding it
+
+AudioRepositoryImpl sets itself as the audio service's volume controller
+when it's created, which SystemUI does at every start even with its volume
+UI off, taking the controller from the app that shows the volume panel. With
+ro.config.thor2_volume set it doesn't.
+
+Change-Id: I61a5e11fe62c1e81dacd9b51f546bd9150e3de44
+---
+ .../volume/data/repository/AudioRepository.kt       | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/packages/SettingsLib/src/com/android/settingslib/volume/data/repository/AudioRepository.kt b/packages/SettingsLib/src/com/android/settingslib/volume/data/repository/AudioRepository.kt
+index 1d2b3ed11..42ff0ecd2 100644
+--- a/packages/SettingsLib/src/com/android/settingslib/volume/data/repository/AudioRepository.kt
++++ b/packages/SettingsLib/src/com/android/settingslib/volume/data/repository/AudioRepository.kt
+@@ -23,6 +23,7 @@ import android.media.AudioManager
+ import android.media.AudioManager.AudioDeviceCategory
+ import android.media.AudioManager.OnCommunicationDeviceChangedListener
+ import android.media.IVolumeController
++import android.os.SystemProperties
+ import android.provider.Settings
+ import android.util.Log
+ import android.view.KeyEvent
+@@ -176,10 +177,14 @@ class AudioRepositoryImpl(
+                 )
+ 
+     init {
+-        try {
+-            audioManager.volumeController = volumeController
+-        } catch (error: SecurityException) {
+-            Log.wtf("AudioManager", "Unable to set the volume controller", error)
++        // thor2: the volume controller is an app's (ro.config.thor2_volume, a package): this
++        // repository doesn't take it from that app whenever SystemUI starts.
++        if (SystemProperties.get("ro.config.thor2_volume", "").isEmpty()) {
++            try {
++                audioManager.volumeController = volumeController
++            } catch (error: SecurityException) {
++                Log.wtf("AudioManager", "Unable to set the volume controller", error)
++            }
+         }
+     }
+ 
+-- 
+2.43.0
+

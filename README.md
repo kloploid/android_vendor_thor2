@@ -161,7 +161,7 @@ vendor/thor2/
 | [R9](https://github.com/NineTailsFlip/r9) | News: RSS and Atom feeds with its own reader (no permissions to grant) |
 | [Setup](https://github.com/NineTailsFlip/setup9) | The first-time setup, in place of LineageSetupWizard: language, Wi-Fi, K9's layouts, date and time, PIN, and the look of every Nine app |
 | [Lock](https://github.com/NineTailsFlip/lock9) | The lock screen in the Nine look, over the keyguard (which stays the security boundary): it checks the PIN itself and SystemUI finishes the keyguard on its signal (patch `0006`); whatever would show the stock keyguard or bouncer shows it instead (`0009`, `0014`) |
-| [Settings](https://github.com/NineTailsFlip/settings9) | The phone's settings in the Nine look; it answers `android.settings.*` above the stock Settings app, which stays, without its icon, for the system's own dialogs and the pages not ported yet. Also the status bar, always shown, with new notifications on its line in place of SystemUI's pop-ups (`ro.config.thor2_statusbar`, patch `0011`), the notification shade and quick settings (`ro.config.thor2_shade`, patch `0010`), the volume panel, the power menu (`ro.config.thor2_power_menu`, patch `0016`), the low-battery warning, and the updates of the other Nine apps, installed without a confirmation (`INSTALL_PACKAGES`) |
+| [Settings](https://github.com/NineTailsFlip/settings9) | The phone's settings in the Nine look; it answers `android.settings.*` above the stock Settings app, which stays, without its icon, for the system's own dialogs and the pages not ported yet. Also the status bar, always shown, with new notifications on its line in place of SystemUI's pop-ups (`ro.config.thor2_statusbar`, patch `0011`), the notification shade and quick settings (`ro.config.thor2_shade`, patch `0010`), the volume panel (`ro.config.thor2_volume`, patch `0018`), the power menu (`ro.config.thor2_power_menu`, patch `0016`), text toasts (`ro.config.thor2_toasts`, patch `0017`), the low-battery warning, and the updates of the other Nine apps, installed without a confirmation (`INSTALL_PACKAGES`) |
 
 `apps/fetch.py` downloads each app's latest GitHub release into `apps/prebuilt/` (git-ignored)
 and checks it against the release's `update.json`. For TG9 it takes the `arm64-v8a` APK. The
@@ -217,16 +217,17 @@ The order that works on thor2 (active slot `b`):
 2. If `super` has no room for the system image, delete the stock `product_b` (and any leftover
    `*-cow` partitions): `fastboot delete-logical-partition product_b`. The GSI has its own
    `/product` inside system, and its `skip_mount.cfg` skips mounting the partition.
-3. Flash the 64-bit vendor: `fastboot flash vendor vendor_stage8.img` (the stock 32-bit vendor
+3. Flash the 64-bit vendor: `fastboot flash vendor vendor_stage9.img` (the stock 32-bit vendor
    can't run an arm64 GSI). It carries another phone's proprietary GPU libraries, so it isn't in
    this repository. Stage 3 is stage 2 with one change to the vendor's SELinux policy:
    `system_app` joins `hal_presentation_client` next to `system_server`, so ThorSubScreen may
    talk to the outer screen's HAL; on stage 2 the outer screen stays dark. Stage 5 adds what
    calls need to stage 3 (see [Calls](#calls)). Stage 6 adds two SELinux fixes to stage 5 (see
    [Vendor stage 6](#vendor-stage-6)), stage 7 a lighter CPU policy (see
-   [Vendor stage 7](#vendor-stage-7)), stage 8 keeps its speed cap (see
-   [Vendor stage 8](#vendor-stage-8)). To update only the vendor, no wipe is needed:
-   `adb reboot fastboot`, `fastboot flash vendor vendor_stage8.img`, `fastboot reboot`.
+   [Vendor stage 7](#vendor-stage-7)), stages 8 and 9 try to keep its speed cap (see
+   [Vendor stage 8](#vendor-stage-8) and [Vendor stage 9](#vendor-stage-9)). To update only the
+   vendor, no wipe is needed: `adb reboot fastboot`, `fastboot flash vendor vendor_stage9.img`,
+   `fastboot reboot`.
 4. Flash the system: `fastboot flash system <image>`.
 5. Reboot to the bootloader (`fastboot reboot bootloader`), then disable verification and wipe
    there — fastbootd on this phone has no Fastboot HAL, so `-w` doesn't work in it:
@@ -311,6 +312,20 @@ under load. Stage 8 adds `PERF_RES_CPUFREQ_MAX_CLUSTER_0` to `/etc/powercontable
 1803000 as its default and highest value, so a released boost puts the cap back. Only that file
 changes; if the cap doesn't hold or the power HAL misbehaves, flash `vendor_stage7.img` back.
 
+On the phone stage 8 didn't hold the cap either: cluster 0 ran at 2.2 GHz under load even with
+no app-launch boost.
+
+### Vendor stage 9
+
+Stage 8 plus the cluster 0 cap as PPM's hard user limit, made by `tools/build_vendor_stage9.py`
+in thor2-build. MediaTek's CPU limits go through PPM (`/proc/ppm`); its hard user limit is the
+ceiling of every other one, and libpowerhal reads it when it starts (its `hard_freq`).
+`thor2_power.rc` writes `-1 1803000 -1 -1` ("min max" per cluster, -1 for none) to
+`/proc/ppm/policy/hard_userlimit_cpu_freq` on early-boot, before the power HAL starts, and again
+once booted. The vendor's policy lets `vendor_init` write `proc_ppm` (open, write); the image's
+policy is compiled with the platform's before it gets its name. If the cap still doesn't hold,
+stage 8 differs only in the rc and that rule.
+
 If the phone ends up in a boot loop, the MediaTek Preloader can put it in fastboot without keys:
 answer its `READY` on the USB serial port with `FASTBOOT`.
 
@@ -336,6 +351,8 @@ Don't use `adb root` on this build: it drops USB until the next restart.
 | | `0014` thor2: no way left to the stock keyguard or bouncer | Lock (`ro.config.thor2_lockscreen`) is started by SystemUI as the keyguard goes up, when the keyguard is uncovered with the screen off too (an app started over Lock while the screen was off), and on waking to an uncovered keyguard. `StatusBarKeyguardViewManager` shows Lock in place of its bouncer (`showPrimaryBouncer`, `dismissWithAction`: a confirm or Menu key on the stock keyguard, an action that needs the unlock, which then runs once the keyguard is gone) unless Lock itself asked for it (a pattern or a password), and no longer puts the full-screen SIM PIN bouncer over Lock on every wake (Lock takes the SIM PIN and PUK). The unlock broadcast (`0006`) is taken once while the keyguard is already going |
 | | `0015` thor2: SystemUI leaves out the startables named in an overlay | `SystemUIApplicationImpl` drops the CoreStartables listed in `config_thor2DisabledStartables` (empty by default, filled in by `Thor2SystemUIOverlay`) before starting the rest, so they're never created; a startable that depends on a left-out one is left out too |
 | | `0016` thor2: the power menu is an app's screen | With `ro.config.thor2_power_menu` naming an activity, `showGlobalActions` (holding the power or red key) starts it in place of SystemUI's dialog; without the property, or if it can't start, SystemUI's dialog shows as before |
+| | `0017` thor2: text toasts are an app's | With `ro.config.thor2_toasts` naming a package, text toasts go to it as broadcasts only a holder of `STATUS_BAR_SERVICE` may send (`org.thor2.toast.action.SHOW`/`HIDE`) in place of SystemUI's ToastUI, which the overlay leaves out; NotificationManagerService still queues and times them, and the toast's callbacks are called from system_server |
+| | `0018` thor2: SettingsLib leaves the volume controller to the app holding it | SettingsLib's `AudioRepositoryImpl`, created at every SystemUI start, sets itself as the volume controller even with SystemUI's volume UI off; with `ro.config.thor2_volume` set it doesn't, so Settings' volume panel keeps it |
 | `packages/apps/Launcher3` | `0001` keypad navigation for thor2 flip phone | Moving around the launcher with the keypad (kept for builds that still include Launcher3; this image uses L9) |
 
 `patches/apply.sh` applies them with `git am`, skipping any already applied, so it's safe to re-run.

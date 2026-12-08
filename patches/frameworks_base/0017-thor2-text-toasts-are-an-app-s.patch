@@ -1,0 +1,110 @@
+From 28131ded64a4370f46af421e0080b65a53188783 Mon Sep 17 00:00:00 2001
+From: kloploid <10303425+kloploid@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 21:19:33 +0200
+Subject: [PATCH 17/18] thor2: text toasts are an app's
+
+With ro.config.thor2_toasts naming a package, the status bar service sends a
+text toast to that package as a broadcast (org.thor2.toast.action.SHOW and
+HIDE, only from a holder of STATUS_BAR_SERVICE) in place of SystemUI's
+ToastUI, and calls the toast's callbacks itself. NotificationManagerService
+still queues the toasts and times them. Without the property SystemUI shows
+them as before.
+
+Change-Id: Ib4a933f589748a57457c7c060999ff41039cea9f
+---
+ .../statusbar/StatusBarManagerService.java    | 65 +++++++++++++++++++
+ 1 file changed, 65 insertions(+)
+
+diff --git a/services/core/java/com/android/server/statusbar/StatusBarManagerService.java b/services/core/java/com/android/server/statusbar/StatusBarManagerService.java
+index cac0c6afb..0d6fa5015 100644
+--- a/services/core/java/com/android/server/statusbar/StatusBarManagerService.java
++++ b/services/core/java/com/android/server/statusbar/StatusBarManagerService.java
+@@ -891,6 +891,9 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
+         public void showToast(int uid, String packageName, IBinder token, CharSequence text,
+                 IBinder windowToken, int duration,
+                 @Nullable ITransientNotificationCallback callback, int displayId) {
++            if (thor2Toast(true, packageName, token, text, duration, callback)) {
++                return;
++            }
+             IStatusBar bar = mBar;
+             if (bar != null) {
+                 try {
+@@ -902,6 +905,9 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
+ 
+         @Override
+         public void hideToast(String packageName, IBinder token) {
++            if (thor2Toast(false, packageName, token, null, 0, null)) {
++                return;
++            }
+             IStatusBar bar = mBar;
+             if (bar != null) {
+                 try {
+@@ -1149,6 +1155,65 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
+         }
+     }
+ 
++    /** thor2: the shown text toasts' callbacks, by token, to say when each is hidden. */
++    private final ArrayMap<IBinder, ITransientNotificationCallback> mThor2ToastCallbacks =
++            new ArrayMap<>();
++
++    /**
++     * thor2: text toasts are an app's (ro.config.thor2_toasts, a package), not SystemUI's
++     * ToastUI, which the image leaves out. Showing and hiding are broadcasts to that package that
++     * only a holder of STATUS_BAR_SERVICE may send; NotificationManagerService still queues the
++     * toasts and decides how long each stays, and the toast's own callbacks are called from here,
++     * as ToastUI would. false: no such app, so SystemUI shows it as before.
++     */
++    private boolean thor2Toast(boolean show, String packageName, IBinder token,
++            CharSequence text, int duration, ITransientNotificationCallback callback) {
++        String app = SystemProperties.get("ro.config.thor2_toasts", "");
++        if (app.isEmpty()) {
++            return false;
++        }
++        Intent intent = new Intent(show ? "org.thor2.toast.action.SHOW"
++                        : "org.thor2.toast.action.HIDE")
++                .setPackage(app)
++                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
++                .putExtra("org.thor2.toast.extra.KEY",
++                        packageName + ":" + System.identityHashCode(token))
++                .putExtra("org.thor2.toast.extra.PACKAGE", packageName);
++        if (show) {
++            intent.putExtra("org.thor2.toast.extra.TEXT", text)
++                    .putExtra("org.thor2.toast.extra.DURATION", duration);
++        }
++        final long identity = Binder.clearCallingIdentity();
++        try {
++            mContext.sendBroadcastAsUser(intent, UserHandle.CURRENT);
++        } finally {
++            Binder.restoreCallingIdentity(identity);
++        }
++        ITransientNotificationCallback shown;
++        synchronized (mThor2ToastCallbacks) {
++            if (show) {
++                if (callback != null) {
++                    mThor2ToastCallbacks.put(token, callback);
++                }
++                shown = callback;
++            } else {
++                shown = mThor2ToastCallbacks.remove(token);
++            }
++        }
++        if (shown != null) {
++            try {
++                if (show) {
++                    shown.onToastShown();
++                } else {
++                    shown.onToastHidden();
++                }
++            } catch (RemoteException e) {
++                // The app is gone; nothing to tell.
++            }
++        }
++        return true;
++    }
++
+     /**
+      * thor2: the notification shade and quick settings are an app's screen
+      * (ro.config.thor2_shade, an activity), not SystemUI's panel, which a phone without a
+-- 
+2.43.0
+

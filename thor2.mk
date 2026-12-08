@@ -85,3 +85,10 @@ PRODUCT_SYSTEM_PROPERTIES += \
 # низком заряде — тоже Settings; в SystemUI они выключены (overlay/systemui).
 PRODUCT_SYSTEM_PROPERTIES += \
     ro.config.thor2_power_menu=io.github.ninetailsflip.settings/.PowerMenuActivity
+
+# Тосты: текстовые тосты показывает Settings (панель внизу экрана), а не ToastUI SystemUI
+# (frameworks_base 0017; ToastUI выключен в overlay/systemui). Контроллер громкости — у Settings,
+# и SettingsLib в SystemUI его больше не забирает при старте (frameworks_base 0018).
+PRODUCT_SYSTEM_PROPERTIES += \
+    ro.config.thor2_toasts=io.github.ninetailsflip.settings \
+    ro.config.thor2_volume=io.github.ninetailsflip.settings
