@@ -79,3 +79,9 @@ PRODUCT_SYSTEM_PROPERTIES += \
 # держит сервис запущенным, как SystemUI, а панель SystemUI не открывается никак (frameworks_base 0011).
 PRODUCT_SYSTEM_PROPERTIES += \
     ro.config.thor2_statusbar=io.github.ninetailsflip.settings/.StatusBarService
+
+# Меню питания (долгое нажатие красной клавиши): экран Settings (PowerMenuActivity) вместо диалога
+# SystemUI, поверх экрана блокировки тоже (frameworks_base 0016). Громкость и предупреждение о
+# низком заряде — тоже Settings; в SystemUI они выключены (overlay/systemui).
+PRODUCT_SYSTEM_PROPERTIES += \
+    ro.config.thor2_power_menu=io.github.ninetailsflip.settings/.PowerMenuActivity

@@ -28,5 +28,7 @@
         <permission name="android.permission.GET_ACCOUNTS_PRIVILEGED" />
         <!-- Installs the Nine apps' updates (nine-core NineUpdates) without asking the user. -->
         <permission name="android.permission.INSTALL_PACKAGES" />
+        <!-- The power menu (PowerMenuActivity): power off and restart. -->
+        <permission name="android.permission.REBOOT" />
     </privapp-permissions>
 </permissions>

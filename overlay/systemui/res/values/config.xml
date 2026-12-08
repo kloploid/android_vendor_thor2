@@ -48,7 +48,17 @@
         <item>com.android.systemui.compose.ComposeTracingStartable</item>
         <item>com.android.systemui.statusbar.notification.logging.NotificationMemoryMonitor</item>
         <item>com.android.systemui.haptics.msdl.MSDLCoreStartable</item>
+        <!-- Taken over by Settings (settings9): the power menu (patch 0016, PowerMenuActivity)
+             and the low-battery warning (its status bar). Without GlobalActionsComponent the
+             "shutting down" screen is system_server's own. -->
+        <item>com.android.systemui.globalactions.GlobalActionsComponent</item>
+        <item>com.android.systemui.power.PowerUI</item>
     </string-array>
+
+    <!-- The volume panel and the headphones' safe-volume question are Settings' too (its
+         VolumePanel holds the audio service's volume controller): SystemUI doesn't take it. -->
+    <bool name="enable_volume_ui">false</bool>
+    <bool name="enable_safety_warning">false</bool>
 
     <!-- Stock quick settings are never shown (the Nine shade has its own tiles): one cheap tile
          instead of a dozen listening ones, for new installs. -->

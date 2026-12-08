@@ -1,0 +1,63 @@
+From 3172dcd65331f301f7282a40e2cc30de756c8599 Mon Sep 17 00:00:00 2001
+From: kloploid <10303425+kloploid@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 13:56:13 +0200
+Subject: [PATCH] thor2: the power menu is an app's screen
+
+With ro.config.thor2_power_menu naming an activity, showGlobalActions (a long
+press of the power or red key, the key gesture) starts that activity in place
+of SystemUI's dialog, which a phone without a touchscreen can hardly use. The
+activity shows over the lock screen itself. Without the property, or when the
+activity can't start, SystemUI's dialog shows as before.
+
+Change-Id: Ie45e073aa4a0c66cfe13fcdfe08c52ffceccd48c
+---
+ .../server/policy/PhoneWindowManager.java     | 26 +++++++++++++++++++
+ 1 file changed, 26 insertions(+)
+
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index 476b4fcdc..a6870cae2 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -2096,6 +2096,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     }
+ 
+     void showGlobalActionsInternal() {
++        if (thor2PowerMenu()) {
++            mPowerManager.userActivity(mInjector.getUptimeMillis(), false);
++            return;
++        }
+         if (mGlobalActions == null) {
+             mGlobalActions = mGlobalActionsFactory.get();
+         }
+@@ -2106,6 +2110,28 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         mPowerManager.userActivity(mInjector.getUptimeMillis(), false);
+     }
+ 
++    /**
++     * thor2: the power menu is an app's screen (ro.config.thor2_power_menu, an activity that
++     * shows over the lock screen), not SystemUI's dialog, which a phone without a touchscreen
++     * can hardly use. false: no such screen, so SystemUI's dialog shows as before.
++     */
++    private boolean thor2PowerMenu() {
++        ComponentName menu = ComponentName.unflattenFromString(
++                SystemProperties.get("ro.config.thor2_power_menu", ""));
++        if (menu == null) {
++            return false;
++        }
++        try {
++            Intent intent = new Intent(Intent.ACTION_MAIN).setComponent(menu)
++                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++            mContext.startActivityAsUser(intent, UserHandle.CURRENT);
++            return true;
++        } catch (ActivityNotFoundException | SecurityException e) {
++            Slog.w(TAG, "thor2: no power menu " + menu, e);
++            return false;
++        }
++    }
++
+     private void cancelGlobalActionsAction() {
+         mHandler.removeMessages(MSG_DISPATCH_SHOW_GLOBAL_ACTIONS);
+     }
+-- 
+2.43.0
+
